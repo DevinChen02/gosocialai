@@ -7,8 +7,9 @@ import (
 )
 
 func InitRouter() *mux.Router {
-    router := mux.NewRouter()
-	// all POST request using \posts will be sent to uploadHandler
-    router.Handle("/posts", http.HandlerFunc(uploadHandler)).Methods("POST") 
-    return router
+   router := mux.NewRouter()
+   router.Handle("/posts", http.HandlerFunc(uploadHandler)).Methods("POST")
+   router.Handle("/posts/search", http.HandlerFunc(searchHandler)).Methods("GET")
+  
+   return router
 }
