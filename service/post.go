@@ -1,6 +1,7 @@
 package service
 
 import (
+	"mime/multipart"
 	"reflect"
 
 	"gosocialai/backend"
@@ -10,6 +11,11 @@ import (
 	"github.com/olivere/elastic/v7"
 )
 
+// business logic:
+// user is not emoty -> search by user
+// else: search by keywords
+//      keywords is empty -> return all
+// no business for SearchPostsByUser+Keywords
 func SearchPostsByUser(user string) ([]model.Post, error) {
    // 1. create a query
    query := elastic.NewTermQuery("user", user)
@@ -55,4 +61,16 @@ func getPostFromSearchResult(searchResult *elastic.SearchResult) []model.Post {
        posts = append(posts, p)
    }
    return posts
+}
+
+func SavePost(post *model.Post, file multipart.File) error {
+    // 1. save files to GCS, get url
+    medialink, err := backend.GCSBackend.SaveToGCS(file, post.Id)
+    if err != nil {
+        return err
+    }
+    post.Url = medialink
+
+    // 2. save post to ES with url added // 3. construct response
+    return backend.ESBackend.SaveToES(post, constants.POST_INDEX, post.Id)
 }

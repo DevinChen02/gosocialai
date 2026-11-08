@@ -1,31 +1,65 @@
 package handler
 
 import (
-   "gosocialai/model"
-   "gosocialai/service"
-   "encoding/json"
-   "fmt"
-   "net/http"
+	"encoding/json"
+	"fmt"
+	"gosocialai/model"
+	"gosocialai/service"
+	"net/http"
+	"path/filepath"
+
+	"github.com/pborman/uuid"
 )
 
+var (
+    mediaTypes = map[string]string{
+        ".jpeg": "image",
+        ".jpg":  "image",
+        ".gif":  "image",
+        ".png":  "image",
+        ".mov":  "video",
+        ".mp4":  "video",
+        ".avi":  "video",
+        ".flv":  "video",
+        ".wmv":  "video",
+    }
+)
+
+
 func uploadHandler(w http.ResponseWriter, r *http.Request) {
+    fmt.Println("Received one upload request")
 
-   fmt.Println("Received one upload request")
-   // 1. process the request
-   // json formatted string -> go struct
-   // Parse from body of request to get a json object.
+    // 1. process request: multipart(file + text) -> Post object + file
+    p := model.Post{
+        Id:      uuid.New(),
+        User:    r.FormValue("user"),
+        Message: r.FormValue("message"),
+    }
 
-   decoder := json.NewDecoder(r.Body)
-   var p model.Post
-   if err := decoder.Decode(&p); err != nil {
-       panic(err)
-   }
+    file, header, err := r.FormFile("media_file")
+    if err != nil {
+        http.Error(w, "Media file is not available", http.StatusBadRequest)
+        fmt.Printf("Media file is not available %v\n", err)
+        return
+    }
 
-   // 2. call service to handle request
+    suffix := filepath.Ext(header.Filename)
+    if t, ok := mediaTypes[suffix]; ok {
+        p.Type = t
+    } else {
+        p.Type = "unknown" // we don't block unknown type here, but we can also throw error for unsupported type
+    }
 
-   // 3. construct response
-   fmt.Fprintf(w, "Post received: %s\n", p.Message)
+    // 2. call service
+    err = service.SavePost(&p, file)
+    if err != nil {
+        http.Error(w, "Failed to save post to backend", http.StatusInternalServerError)
+        fmt.Printf("Failed to save post to backend %v\n", err)
+        return
+    }
 
+    // 3. construct response
+    fmt.Println("Post is saved successfully.")
 }
 
 func searchHandler(w http.ResponseWriter, r *http.Request) {
