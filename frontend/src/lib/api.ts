@@ -49,3 +49,26 @@ export async function login(username: string, password: string) {
   );
   return (await response.text()).trim();
 }
+
+export type Post = {
+  id: string;
+  user: string;
+  message: string;
+  url: string;
+  type: "image" | "video" | "unknown";
+};
+
+export async function searchPosts(
+  token: string,
+  filters: { keywords?: string; user?: string } = {},
+  signal?: AbortSignal,
+): Promise<Post[]> {
+  const query = new URLSearchParams();
+  if (filters.user?.trim()) query.set("user", filters.user.trim());
+  else if (filters.keywords?.trim())
+    query.set("keywords", filters.keywords.trim());
+  const suffix = query.size ? `?${query}` : "";
+  const response = await request(`/posts/search${suffix}`, { signal }, token);
+  const result: Post[] | null = await response.json();
+  return result ?? [];
+}
