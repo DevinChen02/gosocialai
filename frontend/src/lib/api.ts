@@ -1,0 +1,51 @@
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  "https://networkai-513321.uw.r.appspot.com"
+).replace(/\/+$/, ""); // if url has / at the end, delete the /
+
+// / forward slash
+// \ backward slash (thing after it is character)
+// + one or mmore
+// $ specifies the end
+
+export class ApiError extends Error {
+  constructor(public status: number) {
+    super(
+      status === 401
+        ? "Please check your sign-in."
+        : `Request failed (${status}).`,
+    );
+  }
+}
+
+async function request(path: string, init: RequestInit = {}, token?: string) {
+  const headers = new Headers(init.headers);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(API_BASE_URL + path, {
+    ...init,
+    headers,
+    cache: "no-store",
+  });
+  if (!response.ok) throw new ApiError(response.status);
+  return response;
+} // Promise -> Fulfilled, Rejected, Pending
+
+function credentials(username: string, password: string): RequestInit {
+  return {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: username.trim(), password }), //.trim() remove front and back space, not middle space
+  };
+}
+
+export async function registerAccount(username: string, password: string) {
+  await request("/users", credentials(username, password));
+}
+
+export async function login(username: string, password: string) {
+  const response = await request(
+    "/auth/login",
+    credentials(username, password),
+  );
+  return (await response.text()).trim();
+}

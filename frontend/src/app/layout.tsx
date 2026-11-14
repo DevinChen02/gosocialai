@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             className="mx-auto flex max-w-4xl items-center gap-6 px-4 py-3 sm:px-8"
           >
             <Link href="/" className="font-semibold">
-              NetworkAI
+              GoSocial AI
             </Link>
             <Link href="/" aria-current="page" className="text-sm underline">
               Discover
