@@ -6,10 +6,11 @@ import (
 	jwtMiddleware "github.com/auth0/go-jwt-middleware"
 	jwt "github.com/form3tech-oss/jwt-go"
 
+	"github.com/gorilla/handlers"
 	"github.com/gorilla/mux"
 )
 
-func InitRouter() *mux.Router {
+func InitRouter() http.Handler {
    jwtMiddleware := jwtMiddleware.New(jwtMiddleware.Options{
        ValidationKeyGetter: func(token *jwt.Token) (interface{}, error) {
            return []byte(mySigningKey), nil
@@ -24,5 +25,10 @@ func InitRouter() *mux.Router {
    router.Handle("/users", http.HandlerFunc(signupHandler)).Methods("POST")
    router.Handle("/auth/login", http.HandlerFunc(signinHandler)).Methods("POST")
 
-   return router
+   originsOk := handlers.AllowedOrigins([]string{"*"}) // we accept request from everywhere
+   headersOk := handlers.AllowedHeaders([]string{"Authorization", "Content-Type"}) // we only accept these 2 headers, reject processing otherwise 
+   methodsOk := handlers.AllowedMethods([]string{"GET", "POST", "DELETE"}) // only accpet GET POST DELETE request
+
+   return handlers.CORS(originsOk, headersOk, methodsOk)(router) // check if above 3 pass, we accpet the url
+
 }
