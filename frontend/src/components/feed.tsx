@@ -7,8 +7,10 @@ import { EmptyState } from "./empty-state";
 export function Feed({
   token,
   onExpired,
+  revision,
 }: {
   token: string;
+  revision: number;
   onExpired: () => void;
 }) {
   const [filters, setFilters] = useState<{ keywords?: string; user?: string }>(
@@ -33,7 +35,7 @@ export function Feed({
         setLoading(false);
       });
     return () => controller.abort();
-  }, [filters, token, onExpired]);
+  }, [filters, token, onExpired, revision]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

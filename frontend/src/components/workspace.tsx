@@ -3,9 +3,11 @@
 import { useState, useCallback } from "react";
 import { AccountForm } from "./account-form";
 import { Feed } from "./feed";
+import { Composer } from "./composer";
 
 export function Workspace() {
   const [token, setToken] = useState("");
+  const [revision, setRevision] = useState(0); // when upload a new post revision enables feed refresh without page reload
   const signOut = useCallback(() => setToken(""), []);
   if (!token) return <AccountForm onLogin={setToken} />;
 
@@ -15,7 +17,12 @@ export function Workspace() {
         <p className="text-sm text-slate-600">Signed in</p>
         <button onClick={signOut}>Sign out</button>
       </div>
-      <Feed token={token} onExpired={signOut} />
+      <Composer
+        token={token}
+        onExpired={signOut}
+        onPublished={() => setRevision((value) => value + 1)} // functional state update, value that's passed in to the function is the value of the state
+      />
+      <Feed token={token} onExpired={signOut} revision={revision} />
     </section>
   );
 }

@@ -72,3 +72,19 @@ export async function searchPosts(
   const result: Post[] | null = await response.json();
   return result ?? [];
 }
+
+export async function createPost(token: string, message: string, media: File) {
+  const data = new FormData();
+  data.set("message", message.trim());
+  const filename = media.name.replace(/\.[^.]+$/, (ext) => ext.toLowerCase());
+
+  // / sth in between / (regex)
+  // \. skip character . -> match the period
+  // [^.] -> match anything but the period
+  // + -> one and more
+  // $ -> at the end
+  // picachu.png.abc.zip -> regex will find file extension (in this case zip, not png)
+  // picachu.PNG -> picachu.png
+  data.set("media_file", media, filename);
+  await request("/posts", { method: "POST", body: data }, token);
+}
