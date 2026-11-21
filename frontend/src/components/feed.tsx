@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { ApiError, searchPosts, type Post } from "@/lib/api";
+import { ApiError, searchPosts, deletePost, type Post } from "@/lib/api";
 import { EmptyState } from "./empty-state";
+import { usernameFromToken } from "@/lib/session";
 
 export function Feed({
   token,
@@ -19,6 +20,31 @@ export function Feed({
   const [posts, setPosts] = useState<Post[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+
+  const [deleteError, setDeleteError] = useState("");
+  const [deletingId, setDeletingId] = useState("");
+  const username = usernameFromToken(token);
+
+  async function remove(post: Post) {
+    if (
+      deletingId ||
+      post.user != username ||
+      !window.confirm("Delete this post?")
+    )
+      return;
+
+    setDeleteError("");
+    setDeletingId(post.id);
+    try {
+      await deletePost(token, post.id);
+      setPosts((current) => current.filter(({ id }) => id !== post.id));
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) onExpired();
+      else setDeleteError("the service could not delete this post. ");
+    } finally {
+      setDeletingId("");
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -65,6 +91,7 @@ export function Feed({
       </form>
       {loading && <p role="status">Loading posts...</p>}
       {error && <p role="alert">{error}</p>}
+      {deleteError && <p role="alert">{deleteError}</p>}
       {!loading && !error && posts.length === 0 && (
         <EmptyState title="No posts found">
           Try another caption or creator.
@@ -88,6 +115,14 @@ export function Feed({
               {post.type === "unknown" && <p>Media unavailable</p>}
               <h3 className="font-semibold">{post.message}</h3>
               <p>By {post.user}</p>
+              {post.user === username && (
+                <button
+                  disabled={!!deletingId}
+                  onClick={() => void remove(post)}
+                >
+                  {deletingId === post.id ? "Deleting..." : "Delete"}
+                </button>
+              )}
             </article>
           ))}
         </div>
